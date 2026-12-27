@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>אימפוסטר</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Frank+Ruhl+Libre:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#12242b; --night-2:#1a323a; --felt:#2a4c43; --walnut:#5b3a29; --walnut-d:#3c261b;
+  --paper:#eee5d1; --paper-2:#e0d3b8; --ink:#1f1b16; --brass:#c9a366; --brick:#b04f38; --sage:#8fa68a;
+  --serif:"Frank Ruhl Libre","David Libre",David,"Times New Roman",serif;
+  --sans:"Assistant","Segoe UI",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{font-family:var(--sans);color:var(--paper);background:var(--night);
+  background-image:radial-gradient(ellipse 900px 600px at 50% -10%,#2a4650 0%,transparent 70%),
+    repeating-linear-gradient(115deg,rgba(255,255,255,.014) 0 1px,transparent 1px 7px);
+  background-attachment:fixed;font-size:17px;line-height:1.45}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:disabled{cursor:default;opacity:.45}
+:focus-visible{outline:3px solid var(--brass);outline-offset:3px}
+h1,h2,h3{font-family:var(--serif);line-height:1.15}
+
+.screen{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 18px;text-align:center;gap:22px}
+h2{font-size:clamp(28px,6vw,42px);font-weight:700}
+.sub{color:#b9c6c2;max-width:34ch}
+
+.title{font-size:clamp(58px,15vw,138px);font-weight:900;letter-spacing:-.01em;display:flex;direction:rtl;text-shadow:0 6px 0 rgba(0,0,0,.28)}
+.title span{display:inline-block}
+.title .odd{color:var(--brick);transform:translateY(-.09em) rotate(9deg)}
+.rule{width:min(360px,70vw);height:7px;border-top:2px solid var(--brass);border-bottom:1px solid var(--brass)}
+
+.field{width:min(360px,100%);background:var(--paper);color:var(--ink);border:2px solid transparent;border-radius:4px;padding:14px 16px;font-size:20px;text-align:center}
+.field:focus{border-color:var(--brass);outline:none}
+.btn{min-width:200px;padding:13px 28px;border-radius:4px;background:var(--brass);color:var(--ink);font-weight:700;font-size:19px;box-shadow:0 4px 0 #7d6238;transition:transform .08s,box-shadow .08s}
+.btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #7d6238}
+.btn.ghost{background:transparent;color:var(--paper);box-shadow:none;border:1px solid rgba(238,229,209,.4)}
+.btn.small{min-width:0;padding:8px 16px;font-size:16px}
+.stack{display:flex;flex-direction:column;gap:14px;align-items:center;width:100%}
+.line{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+
+.choice{width:min(250px,100%);padding:24px 20px;background:var(--paper);color:var(--ink);border-radius:6px;border-bottom:6px solid var(--paper-2);text-align:center;transition:transform .15s}
+.choice:hover{transform:translateY(-4px)}
+.choice b{display:block;font-family:var(--serif);font-size:30px}
+.choice small{display:block;margin-top:6px;font-size:15px;color:#5d5444}
+.nums{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;max-width:460px}
+.num{width:76px;height:96px;background:var(--paper);color:var(--ink);border-radius:6px;font-family:var(--serif);font-size:42px;font-weight:700;border-bottom:6px solid var(--paper-2);transition:transform .15s}
+.num:hover{transform:translateY(-4px)}
+.error{color:#f2a98f;font-weight:600;min-height:1.4em}
+
+.code{font-family:var(--serif);font-size:clamp(54px,14vw,86px);font-weight:900;letter-spacing:.16em;direction:ltr;color:var(--brass)}
+.roster{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:min(560px,100%)}
+.roster li{list-style:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border-radius:8px;background:var(--night-2);border:1px solid rgba(201,163,102,.45);min-width:0;min-height:136px;justify-content:center}
+.roster li .figure{width:64px;height:68px}
+.roster li .who{font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.roster li .ready{font-size:14px;font-weight:700;padding:0 10px;border-radius:3px;min-height:20px}
+.roster li .ready.on{background:var(--sage);color:var(--ink)}
+.roster li.is-ready{border-color:var(--sage)}
+@media (max-width:480px){ .roster{grid-template-columns:repeat(2,1fr)} }
+#waiting{gap:10px;padding:14px 18px}
+#waiting h2{font-size:28px}
+#waiting .code{font-size:52px;line-height:1.1}
+#waiting .roster li{min-height:124px}
+@media (max-width:480px){ #waiting .roster li.empty{min-height:40px} #waiting .roster li{min-height:116px} }
+#startWhy{font-weight:700;color:var(--brass)}
+#waitError:empty{display:none}
+.roster li.empty{border-style:dashed;color:#7f948f}
+
+/* ---------- game ---------- */
+#game{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+.hud{position:sticky;top:0;z-index:20;background:rgba(14,29,35,.96);border-bottom:1px solid rgba(201,163,102,.35)}
+.hud-row{display:flex;align-items:center;gap:12px;padding:8px 14px;max-width:1120px;margin:0 auto}
+.clock{font-family:var(--serif);font-weight:900;font-size:34px;min-width:52px;text-align:center;color:var(--brass);font-variant-numeric:tabular-nums}
+.clock.urgent{color:#f08a6b}
+.status{flex:1;min-width:0}
+.status b{display:block;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status small{display:block;color:#a9b9b5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.secret{padding:4px 14px;border-radius:4px;background:var(--paper);color:var(--ink);text-align:center;line-height:1.2}
+.secret small{display:block;font-size:12px;color:#6b604d}
+.secret b{font-family:var(--serif);font-size:22px}
+.secret.imp{background:var(--brick);color:var(--paper)}
+.secret.imp b{direction:ltr;unicode-bidi:isolate;display:block;padding:5px 0}
+.bar{height:4px;background:rgba(255,255,255,.08)}
+.bar i{display:block;height:100%;width:100%;background:var(--brass);transform-origin:right}
+
+.scene{flex:1;width:100%;max-width:1120px;margin:0 auto;padding:16px 10px 30px;direction:ltr}
+.row{display:flex;justify-content:space-evenly;align-items:flex-end;gap:10px}
+.mid{display:flex;align-items:center;gap:14px;margin:4px 0}
+.table{flex:1;min-height:200px;border-radius:50%/50%;border:16px solid var(--walnut);outline:3px solid var(--walnut-d);
+  background:radial-gradient(ellipse at 50% 40%,#376257,var(--felt) 70%);
+  box-shadow:0 18px 30px rgba(0,0,0,.45),inset 0 0 0 2px rgba(201,163,102,.55),inset 0 8px 26px rgba(0,0,0,.4);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;direction:rtl;padding:14px}
+.table h3{font-size:30px}
+.table p{color:#cfdcd4}
+.pips{display:flex;gap:8px;margin-top:10px;direction:rtl}
+.pips i{width:34px;height:5px;border-radius:3px;background:rgba(238,229,209,.2)}
+.pips i.on{background:var(--brass)}
+
+.seat{width:172px;flex:0 1 172px;min-width:0;display:flex;flex-direction:column;align-items:center;position:relative;direction:rtl;border-radius:10px;padding:2px}
+.bubbles{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;min-height:92px;width:100%;margin-bottom:6px}
+.bubble{max-width:100%;background:var(--paper);color:var(--ink);border-radius:12px;padding:2px 10px;font-size:15px;font-weight:600;line-height:1.35;text-align:center;overflow-wrap:anywhere}
+.bubble:last-child{position:relative;margin-bottom:4px}
+.bubble:last-child::after{content:"";position:absolute;top:100%;left:50%;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:var(--paper)}
+.bubble.fresh{animation:pop .35s ease-out}
+.bubble.skip{background:transparent;color:#d9a08d;border:1px dashed #b98370}
+.bubble.skip::after{display:none}
+.bubble.thinking{background:transparent;border:1px solid var(--brass);color:var(--brass);letter-spacing:.2em}
+.name{font-weight:700;background:var(--walnut-d);border:1px solid rgba(201,163,102,.55);border-radius:3px;padding:0 12px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:1}
+.figure{width:112px;height:120px;margin-top:-2px;transition:transform .2s}
+.figure svg{width:100%;height:100%;display:block;overflow:visible}
+.seat.turn .figure{transform:translateY(-5px) scale(1.07)}
+.seat.turn .name{background:var(--brass);color:var(--ink)}
+.seat.turn::before{content:"";position:absolute;bottom:-4px;width:120px;height:22px;border-radius:50%;background:radial-gradient(rgba(240,205,135,.55),transparent 70%)}
+.seat.gone{opacity:.45}
+.tag{font-size:13px;font-weight:700;min-height:18px;color:var(--brass)}
+.seat.votable{cursor:pointer}
+.seat.votable:hover{background:rgba(201,163,102,.14)}
+.seat.voted{background:rgba(176,79,56,.3);box-shadow:inset 0 0 0 2px var(--brick)}
+
+.dock{position:sticky;bottom:0;z-index:20;background:rgba(14,29,35,.97);border-top:1px solid rgba(201,163,102,.35);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+#clueForm{display:flex;gap:8px;max-width:640px;margin:0 auto}
+.dock .field{flex:1;width:auto;min-width:0;text-align:right;padding:11px 14px;font-size:18px}
+.dock .field:disabled{background:#7c817a}
+.dock .btn{min-width:0;padding:10px 24px}
+#warn{text-align:center;color:#f4ad94;font-weight:700;font-size:15px;min-height:22px;margin-top:4px}
+.shake{animation:shake .3s}
+.vote-note{text-align:center;font-family:var(--serif);font-size:22px}
+
+.overlay{position:fixed;inset:0;z-index:40;background:rgba(8,18,22,.82);display:flex;padding:16px;overflow:auto}
+.sheet{margin:auto;width:min(560px,100%);background:var(--night-2);border:1px solid rgba(201,163,102,.5);border-radius:10px;padding:22px 18px;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
+.card{margin:auto;width:min(300px,84vw);aspect-ratio:5/7;border-radius:14px;background:var(--paper);color:var(--ink);padding:14px;animation:deal .7s cubic-bezier(.2,.9,.3,1.1)}
+.card>div{height:100%;border:2px solid var(--brass);outline:1px solid var(--brass);outline-offset:4px;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:14px}
+.card b{font-family:var(--serif);font-size:clamp(38px,11vw,54px);font-weight:900;line-height:1.1}
+.card.imp{background:#8f3826;color:var(--paper)}
+.card.imp b{direction:ltr;font-size:clamp(34px,10vw,46px);letter-spacing:.04em}
+
+.graph{width:min(340px,100%);direction:ltr}
+.tally{width:100%;display:flex;flex-direction:column;gap:8px;text-align:right}
+.tally-row{display:grid;grid-template-columns:110px 1fr 24px;gap:8px;align-items:center}
+.tally-row .who{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track{height:20px;background:rgba(0,0,0,.3);border-radius:3px}
+.track i{display:block;height:100%;background:var(--sage);border-radius:3px;transform-origin:right;animation:grow .7s ease-out}
+.tally-row.imp .track i{background:var(--brick)}
+.voters{grid-column:2/4;font-size:14px;color:#aebfba;margin-top:-4px}
+.verdict-word{font-family:var(--serif);font-size:clamp(44px,12vw,68px);font-weight:900;overflow-wrap:anywhere;color:var(--brass)}
+.big{font-family:var(--serif);font-size:clamp(24px,6vw,34px);font-weight:700}
+.chat-list{width:100%;height:190px;overflow:auto;background:rgba(0,0,0,.25);border-radius:6px;padding:10px;text-align:right}
+.chat-list p{overflow-wrap:anywhere}
+.chat-list b{color:var(--brass)}
+.chat-form{display:flex;gap:8px;width:100%}
+.chat-form .field{flex:1;width:auto;min-width:0;font-size:16px;padding:9px 12px;text-align:right}
+.chat-form .btn{min-width:0}
+#guessWarn{color:#f4ad94;font-weight:700;min-height:1.4em}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
+#net{position:fixed;top:0;left:0;right:0;z-index:70;background:var(--brick);text-align:center;font-weight:700;padding:5px}
+
+/* narrow screens: a long table with players on both sides */
+.long{display:grid;grid-template-columns:1fr 56px 1fr;gap:4px;align-items:stretch}
+.col{display:flex;flex-direction:column;justify-content:space-around;align-items:center;gap:10px;min-width:0}
+.long .seat{width:100%;max-width:170px;flex:none}
+.long .table{border-radius:30px;border-width:9px;padding:0;min-height:0}
+.long .bubbles{min-height:76px}
+.long .bubble{font-size:14px;padding:1px 8px}
+.long .figure{width:88px;height:94px}
+@media (max-width:720px){ .status b{font-size:17px} .secret b{font-size:19px} .clock{font-size:28px;min-width:40px} }
+
+/* laptop screens: smaller seats so the whole table fits */
+@media (min-width:721px) and (max-height:980px){
+  .scene{padding:8px 10px 12px}
+  .seat .bubbles{min-height:74px;gap:2px;margin-bottom:5px}
+  .seat .bubble{font-size:13px;padding:0 9px}
+  .seat .figure{width:82px;height:88px}
+  .seat .name{font-size:15px}
+  .table{min-height:140px}
+  .mid .table{max-width:640px;margin:0 auto}
+}
+@media (max-width:720px){
+  .hud-row{gap:8px;padding:6px 8px}
+  .scene{padding:8px 4px 12px}
+  .col{gap:4px}
+  .long .seat{padding:0}
+  .long .bubbles{min-height:58px;gap:1px;margin-bottom:4px}
+  .long .bubble{font-size:12.5px;line-height:1.3}
+  .long .name{font-size:14px;line-height:1.3}
+  .long .figure{width:62px;height:66px}
+  .long .tag{font-size:12px;min-height:15px;line-height:15px}
+  .vote-note{font-size:16px}
+}
+.results{display:grid;gap:16px;width:100%;justify-items:center;align-items:center}
+.results .graph{grid-row:span 1}
+@media (min-width:760px){ .sheet.wide{width:min(840px,100%)} .sheet.wide .results{grid-template-columns:340px 1fr} }
+
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+@keyframes deal{from{transform:translateY(60px) rotateY(90deg) scale(.7);opacity:0}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="net" hidden>החיבור לשרת נותק. מתחבר מחדש...</div>
+
+<main id="home" class="screen">
+  <h1 class="title" aria-label="אימפוסטר"></h1>
+  <div class="rule"></div>
+  <p class="sub">כולם מכירים את המילה הסודית. חוץ מאחד.</p>
+  <div class="stack">
+    <input id="nameInput" class="field" maxlength="14" placeholder="איך קוראים לך?" autocomplete="nickname" aria-label="שם">
+    <button type="button" class="btn" id="playBtn">התחל משחק</button>
+  </div>
+  <p class="error" id="homeError" role="status"></p>
+</main>
+
+<section id="mode" class="screen" hidden>
+  <h2>איך משחקים?</h2>
+  <div class="line">
+    <button class="choice" data-mode="friends"><b>עם חברים</b><small>חדר פרטי עם קוד להזמנה</small></button>
+    <button class="choice" data-mode="bots"><b>נגד בוטים</b><small>משחק מיידי, לבד</small></button>
+  </div>
+  <button class="btn ghost small" data-go="home">חזרה</button>
+</section>
+
+<section id="friends" class="screen" hidden>
+  <h2>משחק עם חברים</h2>
+  <button class="btn" id="createBtn">צור חדר חדש</button>
+  <div class="rule"></div>
+  <div class="stack">
+    <p>קיבלת קוד? הצטרף לחדר</p>
+    <input id="joinName" class="field" maxlength="14" aria-label="שם" placeholder="השם שלך">
+    <input id="joinCode" class="field" maxlength="4" placeholder="קוד החדר" dir="ltr" autocomplete="off" autocapitalize="characters" aria-label="קוד החדר" style="text-transform:uppercase;letter-spacing:.2em">
+    <button type="button" class="btn" id="joinBtn">הצטרף</button>
+  </div>
+  <p class="error" id="joinError"></p>
+  <button class="btn ghost small" data-go="mode">חזרה</button>
+</section>
+
+<section id="difficulty" class="screen" hidden>
+  <h2>רמת הקושי למשחק הזה</h2>
+  <div class="line">
+    <button class="choice" data-diff="easy"><b>קל</b><small>מילים מוכרות ורמזים ברורים</small></button>
+    <button class="choice" data-diff="medium"><b>בינוני</b><small>מילים מאתגרות ורמזים חכמים</small></button>
+    <button class="choice" data-diff="hard"><b>קשה</b><small>מילים קשות באמת ומתחזה חמקמק</small></button>
+  </div>
+  <p class="error" id="diffError"></p>
+  <button class="btn ghost small" id="diffBack">חזרה</button>
+</section>
+
+<section id="waiting" class="screen" hidden>
+  <h2>חדר ההמתנה</h2>
+  <p class="sub">שלחו לחברים את הקוד</p>
+  <div class="code" id="roomCode"></div>
+  <button class="btn ghost small" id="copyBtn">העתק קוד</button>
+  <p id="waitInfo"></p>
+  <ul class="roster" id="roster"></ul>
+  <button class="btn ghost" id="readyBtn">מוכן</button>
+  <button class="btn" id="startBtn">התחל משחק</button>
+  <p id="startWhy" role="status"></p>
+  <p class="error" id="waitError"></p>
+  <button class="btn ghost small" data-leave>יציאה מהחדר</button>
+</section>
+
+<section id="game" hidden>
+  <header class="hud">
+    <div class="hud-row">
+      <div class="clock" id="clock" data-countdown></div>
+      <div class="status" aria-live="polite"><b id="statusMain"></b><small id="statusSub"></small></div>
+      <div class="secret" id="secret"></div>
+      <button class="btn ghost small" id="quitBtn">יציאה</button>
+    </div>
+    <div class="bar"><i id="timebar"></i></div>
+  </header>
+  <div class="scene" id="scene"></div>
+  <footer class="dock" id="dock">
+    <div id="clueForm">
+      <input id="clueInput" class="field" maxlength="30" autocapitalize="off" spellcheck="false" autocomplete="off" enterkeyhint="send" aria-label="הרמז שלך">
+      <button type="button" class="btn" id="clueBtn">שלח</button>
+    </div>
+    <div id="warn" role="alert"></div>
+  </footer>
+</section>
+
+<div class="overlay" id="overlay" hidden></div>
+<canvas id="confetti"></canvas>
+
+<script>
+// Attached before anything else loads, so the start button always answers.
+document.getElementById('playBtn').onclick = function () {
+  if (window.onPlay) window.onPlay();
+  else document.getElementById('homeError').textContent = 'המשחק עדיין לא נטען. נסו שוב, או רעננו את הדף';
+};
+</script>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k){ try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } },
+  set(k,v){ try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+const DIFF = {easy:'קל', medium:'בינוני', hard:'קשה'};
+
+// If the client script did not load, this stand-in lets the page report it instead of crashing.
+const offline = { connected: false, on(){}, emit(){}, connect(){} };
+offline.timeout = () => ({ emit: (event, data, done) => done(new Error('offline')) });
+const socket = typeof io === 'function' ? io() : offline;
+const draft = { name: store.get('name') || '', mode: 'bots', difficulty: 'easy' };
+// Kept in localStorage so that used words survive closing the tab and server restarts.
+const saved = {
+  get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+const clientId = saved.get('clientId') || Math.random().toString(36).slice(2) + Date.now().toString(36);
+saved.set('clientId', clientId);
+
+// Same one-word rule as the server, so the warning appears while typing.
+function wordFormatError(raw){
+  const text = raw.trim();
+  if (/\s/.test(text)) return 'מילה אחת בלבד';
+  if (text && !/^[\u05D0-\u05EA]+$/.test(text)) return 'אותיות בעברית בלבד, בלי פיסוק ובלי מספרים';
+  return '';
+}
+let session = store.get('session');   // {code, token}
+let S = null;                          // latest snapshot from the server
+let deadline = 0;
+let view = { game: '', turn: '', overlay: '', clueCounts: {}, locked: false, confetti: '' };
+
+/* ---------- navigation ---------- */
+const SCREENS = ['home','mode','friends','difficulty','waiting','game'];
+function show(id){
+  const changed = $('#'+id).hidden;
+  SCREENS.forEach((s) => { $('#'+s).hidden = s !== id; });
+  if (id !== 'game') closeOverlay();
+  if (changed) window.scrollTo(0,0);
+}
+function setSession(s){
+  session = s; store.set('session', s);
+  if (s && early && early.code === s.code) { const state = early; early = null; onState(state); }
+}
+function toLobby(message){
+  setSession(null); S = null; view.game = ''; stopConfetti(); closeOverlay();
+  $('#homeError').textContent = message || '';
+  show('home');
+}
+function leave(){ socket.emit('leave', {}); toLobby(); }
+
+// The title has one letter that does not belong.
+[...'אימפוסטר'].forEach((ch, i) => {
+  const span = document.createElement('span');
+  span.textContent = ch;
+  if (i === 4) span.className = 'odd';
+  $('.title').appendChild(span);
+});
+$('#nameInput').value = draft.name;
+
+const NO_SERVER = 'השרת לא עונה. בדקו את החיבור לאינטרנט ונסו שוב בעוד רגע';
+// Enter in a text field does the same as pressing its button.
+function onEnter(input, button){
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); button.click(); }
+  });
+}
+window.onPlay = () => {
+  const name = $('#nameInput').value.trim(), button = $('#playBtn'), error = $('#homeError');
+  if (!name) { error.textContent = 'צריך לכתוב שם כדי להתחיל'; return; }
+  draft.name = name; store.set('name', name);
+  error.textContent = '';
+  button.textContent = 'מתחבר...'; button.disabled = true;
+  if (!socket.connected) socket.connect();
+  socket.timeout(5000).emit('hello', {}, (failed) => {
+    button.textContent = 'התחל משחק'; button.disabled = false;
+    if (failed) error.textContent = NO_SERVER;
+    else show('mode');
+  });
+};
+onEnter($('#nameInput'), $('#playBtn'));
+$$('[data-go]').forEach((b) => b.onclick = () => show(b.dataset.go));
+$$('[data-leave]').forEach((b) => b.onclick = leave);
+$$('[data-mode]').forEach((b) => b.onclick = () => {
+  draft.mode = b.dataset.mode;
+  if (draft.mode === 'bots') chooseDifficulty();
+  else { $('#joinName').value = draft.name; $('#joinError').textContent = ''; show('friends'); }
+});
+function chooseDifficulty(){ lastStart = 0; $('#diffError').textContent = ''; show('difficulty'); }
+$('#createBtn').onclick = chooseDifficulty;
+$('#diffBack').onclick = () => show(draft.mode === 'bots' ? 'mode' : 'friends');
+
+let waitingForReply = false;
+function request(event, data, errorEl){
+  if (waitingForReply) return;
+  waitingForReply = true;
+  errorEl.textContent = 'מתחבר...';
+  socket.timeout(5000).emit(event, data, (failed, res) => {
+    waitingForReply = false;
+    if (failed) { errorEl.textContent = NO_SERVER; return; }
+    errorEl.textContent = res.ok ? '' : res.error || 'משהו השתבש';
+    if (res.ok) setSession({ code: res.code, token: res.token });
+  });
+}
+let lastStart = 0;
+$$('[data-diff]').forEach((b) => b.onclick = () => {
+  if (Date.now() - lastStart < 1200) return;
+  lastStart = Date.now();
+  draft.difficulty = b.dataset.diff;
+  request(draft.mode === 'bots' ? 'bots:start' : 'room:create',
+    { name: draft.name, difficulty: draft.difficulty, clientId, history: saved.get('history') || [] }, $('#diffError'));
+});
+$('#joinBtn').onclick = () => {
+  const name = $('#joinName').value.trim(), code = $('#joinCode').value.trim().toUpperCase();
+  if (!name || code.length !== 4) { $('#joinError').textContent = 'צריך שם וקוד בן 4 תווים'; return; }
+  draft.name = name; store.set('name', name);
+  request('room:join', { name, code }, $('#joinError'));
+};
+onEnter($('#joinName'), $('#joinBtn'));
+onEnter($('#joinCode'), $('#joinBtn'));
+$('#readyBtn').onclick = () => {
+  const me = S && S.players.find((p) => p.id === S.youId);
+  if (me) socket.emit('room:ready', { ready: !me.ready }, () => {});
+};
+$('#startBtn').onclick = () => socket.emit('room:start', {}, (r) => { $('#waitError').textContent = r.error || ''; });
+$('#copyBtn').onclick = async () => {
+  try { await navigator.clipboard.writeText(S.code); $('#copyBtn').textContent = 'הקוד הועתק'; }
+  catch { $('#copyBtn').textContent = 'סמנו והעתיקו את הקוד'; }
+  setTimeout(() => { $('#copyBtn').textContent = 'העתק קוד'; }, 2000);
+};
+let quitTimer = 0;
+$('#quitBtn').onclick = () => {
+  const button = $('#quitBtn');
+  clearTimeout(quitTimer);
+  if (button.dataset.armed) { delete button.dataset.armed; button.textContent = 'יציאה'; leave(); return; }
+  button.dataset.armed = '1'; button.textContent = 'לצאת?';
+  quitTimer = setTimeout(() => { delete button.dataset.armed; button.textContent = 'יציאה'; }, 3000);
+};
+
+/* ---------- connection ---------- */
+socket.on('connect', () => {
+  $('#net').hidden = true;
+  if (!session) return;
+  socket.emit('resume', session, (r) => { if (!r.ok) toLobby('המשחק הקודם כבר לא קיים'); });
+});
+socket.on('disconnect', () => { $('#net').hidden = false; });
+socket.on('closed', ({code}) => { if (session && session.code === code) toLobby('החדר נסגר'); });
+let early = null;
+socket.on('state', onState);
+function onState(state){
+  if (!session || state.code !== session.code) { early = state; return; }
+  S = state;
+  deadline = performance.now() + S.msLeft;
+  if (S.history) saved.set('history', S.history);
+  if (S.phase === 'waiting') renderWaiting(); else renderGame();
+}
+
+/* ---------- waiting room ---------- */
+function renderWaiting(){
+  show('waiting');
+  $('#roomCode').textContent = S.code;
+  let html = S.players.map((p) => `<li class="${p.ready ? 'is-ready' : ''}">
+    <div class="figure">${characterSVG(p.look)}</div>
+    <span class="who" dir="auto">${esc(p.name)}</span>
+    <span class="ready ${p.ready ? 'on' : ''}">${p.ready ? 'מוכן' : !p.connected ? 'מנותק' : p.id === S.hostId ? 'מארח' : ''}</span></li>`).join('');
+  for (let i = S.players.length; i < S.max; i++) html += '<li class="empty">מקום פנוי</li>';
+  $('#roster').innerHTML = html;
+  const host = S.youId === S.hostId;
+  const me = S.players.find((p) => p.id === S.youId);
+  $('#waitInfo').textContent = `${S.players.length} מתוך ${S.max} שחקנים, רמה: ${DIFF[S.difficulty]}`;
+  $('#readyBtn').textContent = me.ready ? 'ביטול מוכן' : 'מוכן';
+  $('#startBtn').hidden = !host;
+  $('#startBtn').disabled = Boolean(S.startBlock);
+  $('#startWhy').textContent = host ? (S.startBlock || 'אפשר להתחיל') : 'המארח יתחיל את המשחק';
+  $('#waitError').textContent = '';
+}
+
+/* ---------- characters ---------- */
+function shade(hex, k){
+  const n = parseInt(hex.slice(1), 16);
+  const f = (v) => Math.max(0, Math.min(255, Math.round(v * k)));
+  return `rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`;
+}
+function characterSVG(L){
+  const {skin, hair, shirt} = L, dark = shade(skin, .72), lip = shade(skin, .55);
+  const back = [
+    '', `<path d="M31 50C27 20 93 20 89 50L94 92Q78 100 74 80L46 80Q42 100 26 92Z" fill="${hair}"/>`,
+    [[35,38],[28,52],[32,66],[85,38],[92,52],[88,66]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="11" fill="${hair}"/>`).join(''),
+    `<circle cx="60" cy="19" r="13" fill="${hair}"/>`, '', `<path d="M33 46Q28 78 44 82L76 82Q92 78 87 46Z" fill="${hair}"/>`, ''
+  ][L.style];
+  const front = [
+    `<path d="M34 50Q30 24 60 24Q90 24 86 50Q80 36 60 37Q40 36 34 50Z" fill="${hair}"/>`,
+    `<path d="M33 54Q30 24 60 24Q90 24 87 54Q82 36 66 33Q52 46 33 54Z" fill="${hair}"/>`,
+    [[40,35],[50,28],[61,26],[72,29],[81,36]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="10" fill="${hair}"/>`).join(''),
+    `<path d="M34 48Q34 26 60 26Q86 26 86 48Q74 32 60 33Q46 32 34 48Z" fill="${hair}"/>`,
+    `<path d="M34 56Q31 42 39 36Q37 48 38 56ZM86 56Q89 42 81 36Q83 48 82 56Z" fill="${hair}"/>`,
+    `<path d="M33 52Q32 22 62 24Q92 24 87 52Q84 38 76 35Q60 42 36 40Z" fill="${hair}"/>`,
+    `<path d="M33 48L36 28L45 33L51 19L60 29L71 18L75 31L86 27L87 48Q76 35 60 37Q44 35 33 48Z" fill="${hair}"/>`
+  ][L.style];
+  const eyes = [
+    '<circle cx="50" cy="53" r="3.2"/><circle cx="70" cy="53" r="3.2"/>',
+    '<circle cx="50" cy="53" r="5.5" fill="#fff"/><circle cx="70" cy="53" r="5.5" fill="#fff"/><circle cx="51" cy="54" r="2.8"/><circle cx="71" cy="54" r="2.8"/>',
+    '<path d="M45 54Q50 49 55 54M65 54Q70 49 75 54" fill="none" stroke="#231a14" stroke-width="2.6" stroke-linecap="round"/>',
+    '<ellipse cx="50" cy="53" rx="4.5" ry="2.4"/><ellipse cx="70" cy="53" rx="4.5" ry="2.4"/>'
+  ][L.eyes];
+  const brows = ['M44 45H56M64 45H76', 'M44 46Q50 41 56 44M64 44Q70 41 76 46', 'M44 43L56 46M64 46L76 43'][L.brows];
+  const mouth = [
+    `<path d="M50 67Q60 76 70 67" fill="none" stroke="${lip}" stroke-width="3" stroke-linecap="round"/>`,
+    `<path d="M51 70H69" stroke="${lip}" stroke-width="3" stroke-linecap="round"/>`,
+    `<path d="M49 66Q60 80 71 66Z" fill="#6d2b23"/><path d="M52 67H68L66 70H54Z" fill="#fff"/>`,
+    `<ellipse cx="60" cy="70" rx="4.5" ry="5.5" fill="#6d2b23"/>`,
+    `<path d="M51 71Q62 72 70 65" fill="none" stroke="${lip}" stroke-width="3" stroke-linecap="round"/>`
+  ][L.mouth];
+  const beard = L.beard === 1 ? `<path d="M36 60Q40 86 60 86Q80 86 84 60Q76 76 70 65Q60 61 50 65Q44 76 36 60Z" fill="${hair}"/>`
+    : L.beard === 2 ? `<path d="M48 64Q54 58 60 63Q66 58 72 64Q66 67 60 65Q54 67 48 64Z" fill="${hair}"/>` : '';
+  const glasses = L.glasses ? `<g fill="none" stroke="#2a2520" stroke-width="2.4">${L.glasses === 1
+    ? '<circle cx="49" cy="53" r="9"/><circle cx="71" cy="53" r="9"/>'
+    : '<rect x="39" y="46" width="18" height="13" rx="2"/><rect x="63" y="46" width="18" height="13" rx="2"/>'}<path d="M58 52H62M40 51L33 49M80 51L87 49"/></g>` : '';
+  const collar = [
+    `<path d="M50 82Q60 94 70 82" fill="none" stroke="${shade(shirt,.65)}" stroke-width="4"/>`,
+    `<path d="M49 81L60 93L52 98ZM71 81L60 93L68 98Z" fill="#eee5d1"/>`,
+    `<path d="M50 81L60 100L70 81Z" fill="#eee5d1"/><path d="M57 88H63L65 108L60 114L55 108Z" fill="${shade(shirt,.55)}"/>`
+  ][L.collar];
+  const freckles = L.freckles ? `<g fill="${dark}"><circle cx="42" cy="62" r="1.2"/><circle cx="46" cy="65" r="1.2"/><circle cx="74" cy="65" r="1.2"/><circle cx="78" cy="62" r="1.2"/></g>` : '';
+  return `<svg viewBox="0 0 120 128" aria-hidden="true">
+    <g fill="#6e4730" stroke="#3c261b" stroke-width="2"><rect x="17" y="44" width="10" height="84" rx="4"/><rect x="93" y="44" width="10" height="84" rx="4"/><rect x="17" y="50" width="86" height="14" rx="6"/><rect x="22" y="72" width="76" height="9" rx="4"/></g>
+    ${back}
+    <path d="M24 120Q24 84 52 80L68 80Q96 84 96 120Z" fill="${shirt}"/>
+    <path d="M52 68H68V84Q60 90 52 84Z" fill="${dark}"/>
+    ${collar}
+    <circle cx="34" cy="55" r="6" fill="${skin}"/><circle cx="86" cy="55" r="6" fill="${skin}"/>
+    <ellipse cx="60" cy="53" rx="26" ry="28" fill="${skin}"/>
+    ${freckles}<g fill="#231a14">${eyes}</g>
+    <path d="${brows}" fill="none" stroke="${shade(hair,.75)}" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M60 55L57 63H61" fill="none" stroke="${dark}" stroke-width="2" stroke-linecap="round"/>
+    ${beard}${mouth}${front}${glasses}
+    <rect x="12" y="116" width="96" height="10" rx="4" fill="#7d5338" stroke="#3c261b" stroke-width="2"/>
+  </svg>`;
+}
+
+/* ---------- table ---------- */
+const narrow = window.matchMedia('(max-width: 720px)');
+narrow.addEventListener('change', () => { view.game = ''; if (S && S.phase !== 'waiting') renderGame(); });
+
+function seatEl(p){
+  const el = document.createElement('div');
+  el.className = 'seat'; el.dataset.id = p.id;
+  el.innerHTML = `<div class="bubbles"></div><div class="name" dir="auto">${esc(p.name)}</div><div class="figure">${characterSVG(p.look)}</div><div class="tag"></div>`;
+  el.onclick = () => castVote(p.id);
+  el.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); castVote(p.id); } };
+  return el;
+}
+function box(cls, players){
+  const el = document.createElement('div');
+  el.className = cls;
+  players.forEach((p) => el.appendChild(seatEl(p)));
+  return el;
+}
+function buildScene(){
+  const scene = $('#scene');
+  scene.innerHTML = '';
+  const me = S.players.findIndex((p) => p.id === S.youId);
+  const ring = S.players.slice(me).concat(S.players.slice(0, me)); // you first, then clockwise
+  const n = ring.length;
+  const table = document.createElement('div');
+  table.className = 'table';
+  if (narrow.matches) {
+    const wrap = document.createElement('div');
+    wrap.className = 'long';
+    const half = Math.ceil(n / 2);
+    wrap.append(box('col', ring.slice(0, half).reverse()), table, box('col', ring.slice(half)));
+    scene.appendChild(wrap);
+  } else {
+    const top = {4:1,5:2,6:2,7:3,8:3}[n];
+    const mid = document.createElement('div');
+    mid.className = 'mid';
+    table.id = 'tableInfo';
+    mid.append(seatEl(ring[1]), table, seatEl(ring[2 + top]));
+    scene.append(box('row', ring.slice(2, 2 + top)), mid, box('row', [ring[0], ...ring.slice(3 + top).reverse()]));
+  }
+  view.clueCounts = {};
+}
+
+function updateSeats(){
+  for (const p of S.players) {
+    const el = $(`.seat[data-id="${p.id}"]`);
+    if (!el) continue;
+    const isTurn = S.turnId === p.id;
+    const voting = S.phase === 'voting';
+    el.classList.toggle('turn', isTurn);
+    el.classList.toggle('gone', !p.connected);
+    el.classList.toggle('votable', voting && p.id !== S.youId);
+    el.classList.toggle('voted', voting && S.myVote === p.id);
+    if (voting && p.id !== S.youId) { el.tabIndex = 0; el.setAttribute('role','button'); el.setAttribute('aria-label','הצבעה נגד ' + p.name); }
+    else { el.removeAttribute('tabindex'); el.removeAttribute('role'); el.removeAttribute('aria-label'); }
+
+    let tag = p.id === S.youId ? 'זה אתם' : '';
+    if (voting && S.myVote === p.id) tag = 'ההצבעה שלך';
+    if (S.impostorId === p.id) tag = 'המתחזה';
+    if (!p.connected) tag = 'מנותק';
+    el.querySelector('.tag').textContent = tag;
+
+    const prev = view.clueCounts[p.id] || 0;
+    let html = p.clues.map((c, i) => c.skip
+      ? '<div class="bubble skip">דילג</div>'
+      : `<div class="bubble${i >= prev ? ' fresh' : ''}" dir="auto">${esc(c.text)}</div>`).join('');
+    if (isTurn) html += '<div class="bubble thinking">...</div>';
+    const holder = el.querySelector('.bubbles');
+    const key = p.clues.length + ':' + isTurn;
+    if (holder.dataset.key !== key) { holder.innerHTML = html; holder.dataset.key = key; }
+    view.clueCounts[p.id] = p.clues.length;
+  }
+}
+
+const nameOf = (id) => (S.players.find((p) => p.id === id) || {name: 'שחקן שיצא'}).name;
+
+function renderGame(){
+  show('game');
+  const key = S.code + ':' + S.gameNo;
+  if (view.game !== key) {
+    view = { game: key, turn: '', overlay: '', clueCounts: {}, locked: false, confetti: '' };
+    stopConfetti();
+    buildScene();
+    $('#clueInput').value = ''; $('#warn').textContent = '';
+  }
+  updateSeats();
+
+  const turnKey = S.phase === 'clues' ? `${S.turnId}:${S.round}` : '';
+  const mine = S.phase === 'clues' && S.turnId === S.youId;
+  if (turnKey !== view.turn) {
+    view.turn = turnKey; view.locked = false;
+    $('#warn').textContent = ''; $('#clueInput').value = '';
+    const seat = $(`.seat[data-id="${S.turnId}"]`);
+    if (seat && narrow.matches) {
+      const box = seat.getBoundingClientRect();
+      window.scrollBy({ top: box.top + box.height / 2 - innerHeight / 2, behavior: 'smooth' });
+    }
+    if (mine) setTimeout(() => $('#clueInput').focus({preventScroll:true}), 50);
+  }
+  $('#dock').hidden = !(S.phase === 'clues' || S.phase === 'voting');
+  $('#clueForm').hidden = S.phase !== 'clues';
+  $('#clueInput').disabled = !mine || view.locked;
+  $('#clueBtn').disabled = !mine || view.locked;
+  $('#clueInput').placeholder = mine ? 'כתבו רמז אחד' : `ממתינים לרמז של ${nameOf(S.turnId)}`;
+  if (S.phase === 'voting') {
+    $('#warn').innerHTML = `<div class="vote-note">${S.myVote ? 'הצבעתם נגד ' + esc(nameOf(S.myVote)) + '. אפשר להחליף' : 'לחצו על הדמות שנראית לכם מתחזה'}</div>`;
+  }
+
+  const status = {
+    reveal: ['מחלקים את הקלפים', ''],
+    clues: [mine ? 'התור שלך' : `התור של ${nameOf(S.turnId)}`, `סיבוב ${S.round} מתוך ${S.rounds}`],
+    voting: ['הצבעה', 'ננעל בסוף הזמן'],
+    results: ['תוצאות ההצבעה', ''],
+    guess: ['הניחוש של המתחזה', ''],
+    verdict: ['ההכרעה', ''],
+    after: ['המשחק נגמר', ''],
+  }[S.phase];
+  $('#statusMain').textContent = status[0];
+  $('#statusSub').textContent = status[1] || `רמה: ${DIFF[S.difficulty]}`;
+
+  const secret = $('#secret');
+  secret.hidden = S.phase === 'reveal';
+  const imp = !S.word;
+  secret.classList.toggle('imp', imp);
+  secret.innerHTML = imp ? '<b>IMPOSTER</b>' : `<small>המילה הסודית</small><b>${esc(S.word)}</b>`;
+
+  const table = $('#tableInfo');
+  if (table) table.innerHTML = `<h3>${S.phase === 'voting' ? 'מי המתחזה?' : S.phase === 'clues' ? 'סיבוב ' + S.round : 'אימפוסטר'}</h3>
+    <p>${S.phase === 'clues' ? (mine ? 'הרמז שלך' : esc(nameOf(S.turnId)) + ' חושב') : 'רמה: ' + DIFF[S.difficulty]}</p>
+    <div class="pips">${[1,2,3].map((r) => `<i class="${r <= S.round ? 'on' : ''}"></i>`).join('')}</div>`;
+
+  renderOverlay();
+}
+
+$('#clueBtn').onclick = () => {
+  const text = $('#clueInput').value.trim();
+  if (!text) return;
+  const turn = view.turn;
+  const formatError = wordFormatError(text);
+  if (formatError) return warnClue(formatError);
+  socket.emit('clue', { text }, (r) => {
+    if (r.ok || view.turn !== turn) return;
+    if (r.locked) { view.locked = true; $('#clueInput').disabled = true; $('#clueBtn').disabled = true; }
+    warnClue(r.error);
+  });
+};
+onEnter($('#clueInput'), $('#clueBtn'));
+function warnClue(message){
+  $('#warn').textContent = message;
+  const form = $('#clueForm');
+  form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake');
+}
+$('#clueInput').oninput = () => { $('#warn').textContent = wordFormatError($('#clueInput').value); };
+function castVote(id){
+  if (!S || S.phase !== 'voting' || id === S.youId) return;
+  socket.emit('vote', { target: id }, () => {});
+}
+
+/* ---------- overlays ---------- */
+function closeOverlay(){ const o = $('#overlay'); o.hidden = true; o.innerHTML = ''; view.overlay = ''; }
+
+function voteGraph(){
+  const votes = S.votes || {};
+  const count = {};
+  Object.values(votes).forEach((t) => { count[t] = (count[t] || 0) + 1; });
+  const top = Math.max(0, ...Object.values(count));
+  const leaders = Object.keys(count).filter((id) => count[id] === top);
+  const n = S.players.length;
+  const pos = {};
+  S.players.forEach((p, i) => {
+    const a = -Math.PI/2 + i * 2 * Math.PI / n;
+    pos[p.id] = [170 + 112 * Math.cos(a), 150 + 105 * Math.sin(a)];
+  });
+  const arrows = Object.entries(votes).map(([from, to]) => {
+    if (!pos[from] || !pos[to]) return '';
+    const [x1,y1] = pos[from], [x2,y2] = pos[to];
+    const dx = x2-x1, dy = y2-y1, len = Math.hypot(dx,dy), ux = dx/len, uy = dy/len;
+    const sx = x1+ux*24, sy = y1+uy*24, ex = x2-ux*26, ey = y2-uy*26;
+    const cx = (sx+ex)/2 - uy*16, cy = (sy+ey)/2 + ux*16;
+    return `<path d="M${sx} ${sy}Q${cx} ${cy} ${ex} ${ey}" fill="none" stroke="#c9a366" stroke-width="2" marker-end="url(#head)"/>`;
+  }).join('');
+  const nodes = S.players.map((p) => {
+    const [x,y] = pos[p.id];
+    return `<circle cx="${x}" cy="${y}" r="21" fill="${p.id === S.impostorId ? '#b04f38' : p.look.shirt}" stroke="#eee5d1" stroke-width="${leaders.includes(p.id) ? 4 : 1}"/>
+      <text x="${x}" y="${y < 150 ? y-28 : y+37}" text-anchor="middle" fill="#eee5d1" font-size="14" font-weight="700">${esc(p.name)}</text>`;
+  }).join('');
+  const rows = S.players.slice().sort((a,b) => (count[b.id]||0) - (count[a.id]||0)).map((p) => {
+    const c = count[p.id] || 0;
+    const voters = Object.keys(votes).filter((v) => votes[v] === p.id).map(nameOf);
+    const marks = [p.id === S.impostorId ? 'המתחזה' : '', leaders.includes(p.id) && leaders.length === 1 ? 'רוב הקולות' : ''].filter(Boolean).join(', ');
+    return `<div class="tally-row ${p.id === S.impostorId ? 'imp' : ''}"><span class="who" dir="auto">${esc(p.name)}</span><div class="track"><i style="width:${c / Math.max(1,n-1) * 100}%"></i></div><b>${c}</b>
+      <div class="voters">${[marks, voters.length ? 'הצביעו: ' + voters.map(esc).join(', ') : ''].filter(Boolean).join(' | ')}</div></div>`;
+  }).join('');
+  const majority = !top ? 'אף אחד לא הצביע' : leaders.length > 1 ? `תיקו בין ${leaders.map(nameOf).join(' לבין ')}` : `רוב הקולות: ${nameOf(leaders[0])}`;
+  return `<p class="big">${esc(majority)}</p>
+    <p>המתחזה האמיתי: <b>${esc(nameOf(S.impostorId))}</b></p>
+    <div class="results"><svg class="graph" viewBox="0 0 340 300" role="img" aria-label="מי הצביע למי"><defs><marker id="head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#c9a366"/></marker></defs>${arrows}${nodes}</svg>
+    <div class="tally">${rows}</div></div>`;
+}
+
+function verdictHTML(){
+  const g = S.guess, name = esc(nameOf(S.impostorId));
+  const said = g.timeout ? `${name} לא ניחש בזמן` : `הניחוש של ${name}`;
+  const head = g.timeout ? '' : `<div class="verdict-word" dir="auto">${esc(g.text)}</div>`;
+  const body = g.correct
+    ? `<p class="big">ניחוש נכון. המתחזה ניצח!</p>`
+    : `<p class="big">לא נורא, בפעם הבאה תהיה חד יותר</p><p>${g.caught ? 'המתחזה נתפס והשולחן ניצח' : 'המתחזה לא נתפס, אבל גם לא פענח את המילה'}</p>`;
+  return `<p>${said}</p>${head}${body}<p>המילה הייתה <b>${esc(S.word)}</b></p>`;
+}
+
+function renderOverlay(){
+  const o = $('#overlay');
+  const key = S.phase;
+  if (key === 'after' && view.overlay === 'after') return renderChat();
+  if (view.overlay === key) return;
+  if (!['reveal','results','guess','verdict','after'].includes(key)) return closeOverlay();
+  view.overlay = key;
+  o.hidden = false;
+
+  if (key === 'reveal') {
+    o.innerHTML = S.word
+      ? `<div class="card"><div><span>המילה הסודית</span><b>${esc(S.word)}</b><span>תנו רמזים, אבל אל תגלו יותר מדי</span></div></div>`
+      : `<div class="card imp"><div><b>IMPOSTER</b></div></div>`;
+  } else if (key === 'results') {
+    o.innerHTML = `<div class="sheet wide"><h2>מי הצביע למי</h2>${voteGraph()}<p>לניחוש של המתחזה: <b data-countdown></b></p></div>`;
+  } else if (key === 'guess') {
+    const mine = S.impostorId === S.youId;
+    o.innerHTML = `<div class="sheet"><h2>${mine ? 'נחשו את המילה' : esc(nameOf(S.impostorId)) + ' מנסה לנחש את המילה'}</h2>
+      <div class="verdict-word" data-countdown></div>
+      ${mine ? `<p>ניחוש אחד. אם הוא נכון, ניצחתם.</p><div class="chat-form"><input class="field" id="guessInput" maxlength="30" autocomplete="off" aria-label="הניחוש שלך"><button type="button" class="btn" id="guessBtn">נחש</button></div><div id="guessWarn" role="alert"></div>`
+             : '<p>הניחוש יופיע כאן אצל כולם</p>'}</div>`;
+    if (mine) {
+      $('#guessBtn').onclick = () => {
+        const text = $('#guessInput').value.trim();
+        if (!text) return;
+        const formatError = wordFormatError(text);
+        if (formatError) { $('#guessWarn').textContent = formatError; return; }
+        socket.emit('guess', { text }, (r) => { const warn = $('#guessWarn'); if (!r.ok && warn) warn.textContent = r.error || ''; });
+      };
+      $('#guessInput').oninput = () => { $('#guessWarn').textContent = wordFormatError($('#guessInput').value); };
+      onEnter($('#guessInput'), $('#guessBtn'));
+      $('#guessInput').focus({preventScroll:true});
+    }
+  } else if (key === 'verdict') {
+    o.innerHTML = `<div class="sheet">${verdictHTML()}</div>`;
+    if (S.guess.correct && view.confetti !== view.game) { view.confetti = view.game; startConfetti(); }
+  } else {
+    const friends = S.mode === 'friends';
+    o.innerHTML = `<div class="sheet wide">${verdictHTML()}
+      <details><summary>מי הצביע למי</summary><div class="stack">${voteGraph()}</div></details>
+      ${friends ? `<p>הצ׳אט נסגר בעוד <b data-countdown></b> שניות</p>
+          <div class="chat-list" id="chatList" aria-live="polite"></div>
+          <div class="chat-form"><input class="field" id="chatInput" maxlength="120" autocomplete="off" placeholder="כתבו משהו לכולם" aria-label="הודעה"><button type="button" class="btn small" id="chatBtn">שלח</button></div>
+          <button class="btn ghost" id="backBtn">חזרה ללובי</button>`
+        : `<div class="line"><button class="btn" id="againBtn">שחק שוב</button><button class="btn ghost" id="backBtn">חזרה ללובי</button></div>`}
+    </div>`;
+    $('#backBtn').onclick = leave;
+    if (friends) {
+      $('#chatBtn').onclick = () => {
+        const input = $('#chatInput'), text = input.value.trim();
+        if (text) socket.emit('chat', { text }, (r) => { if (r.ok) input.value = ''; });
+      };
+      onEnter($('#chatInput'), $('#chatBtn'));
+      renderChat();
+    } else {
+      $('#againBtn').onclick = () => {
+        draft.mode = 'bots';
+        stopConfetti(); chooseDifficulty();
+        setSession(null); socket.emit('leave', {}); S = null; view.game = '';
+      };
+    }
+  }
+  tick();
+}
+function renderChat(){
+  const list = $('#chatList');
+  if (!list) return;
+  list.innerHTML = (S.chat || []).map((m) => `<p><b>${esc(m.name)}:</b> <span dir="auto">${esc(m.text)}</span></p>`).join('');
+  list.scrollTop = list.scrollHeight;
+}
+
+/* ---------- countdown ---------- */
+function tick(){
+  if (!S || S.phase === 'waiting') return;
+  const left = Math.max(0, deadline - performance.now());
+  const running = S.duration > 0;
+  const secs = running ? Math.ceil(left / 1000) : '';
+  $$('[data-countdown]').forEach((el) => { el.textContent = secs; });
+  $('#clock').classList.toggle('urgent', running && left < 6000 && (S.phase === 'clues' || S.phase === 'voting'));
+  $('#timebar').style.transform = `scaleX(${running ? Math.min(1, left / S.duration) : 0})`;
+}
+setInterval(tick, 100);
+
+/* ---------- confetti ---------- */
+let confettiFrame = 0;
+function stopConfetti(){
+  cancelAnimationFrame(confettiFrame);
+  const c = $('#confetti'); c.getContext('2d').clearRect(0,0,c.width,c.height);
+}
+function startConfetti(){
+  stopConfetti();
+  const c = $('#confetti'), ctx = c.getContext('2d');
+  const W = c.width = innerWidth, H = c.height = innerHeight;
+  const colors = ['#c9a366','#b04f38','#8fa68a','#eee5d1','#3f6f8f','#8a5478'];
+  const bits = Array.from({length: 260}, () => ({
+    x: Math.random()*W, y: -Math.random()*H, w: 6+Math.random()*7, h: 9+Math.random()*9,
+    v: 2+Math.random()*3.5, s: Math.random()*6, r: Math.random()*.2-.1, c: colors[Math.random()*colors.length|0],
+  }));
+  const start = performance.now();
+  (function frame(now){
+    ctx.clearRect(0,0,W,H);
+    for (const b of bits) {
+      b.y += b.v; b.s += .08; b.x += Math.sin(b.s)*1.2;
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.s*b.r*8); ctx.scale(Math.cos(b.s), 1);
+      ctx.fillStyle = b.c; ctx.fillRect(-b.w/2, -b.h/2, b.w, b.h); ctx.restore();
+    }
+    if (now - start < 6500) confettiFrame = requestAnimationFrame(frame); else ctx.clearRect(0,0,W,H);
+  })(start);
+}
+</script>
+</body>
+</html>
